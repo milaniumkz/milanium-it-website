@@ -21,10 +21,10 @@ jobs:
         run: |
           python3 - <<'PY'
           import socket
-          host = "milanium.kz"
-          ips={x[4][0] for x in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
-          if ips != {"89.126.192.185"}:
-              raise SystemExit(f"DNS for {host} must resolve only to the shared VPS; resolved: {sorted(ips)}")
+          for host in ("milanium.kz", "www.milanium.kz"):
+              ips = {x[4][0] for x in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)}
+              if ips != {"89.126.192.185"}:
+                  raise SystemExit(f"DNS for {host} must resolve only to the shared VPS; resolved: {sorted(ips)}")
           print("Public DNS points to the intended VPS.")
           PY
       - name: Publish exact static bundle and verify neighbor services
@@ -36,9 +36,10 @@ jobs:
           test -n "$SSHPASS"
           command -v sshpass >/dev/null
           bundle=deploy/milanium-kz-static.zip
-          digest=dfe0154274edfe7a7ca754f3cb25cc86de6840b866a29ed1649d365756baad82
+          digest=b7a1400941bcbd3c29aa2ba006035703d7ccec842e1ecc0eb29c32c3fedd5ca6
           printf '%s  %s\n' "$digest" "$bundle" | sha256sum --check --status
           bash -n deploy/publish-initial.sh
+          bash -n deploy/connect-www.sh
           umask 077
           hostkey="$(mktemp)"
           trap 'rm -f "$hostkey"' EXIT
@@ -53,6 +54,7 @@ jobs:
             "${target[@]}" "rm -f -- '$file'" || true; exit 1
           fi
           "${target[@]}" "bash -s -- '$file' '$digest'" < deploy/publish-initial.sh
+          "${target[@]}" "bash -s" < deploy/connect-www.sh
       - name: Verify HTTPS externally
         shell: bash
         run: |
@@ -61,12 +63,16 @@ jobs:
           trap 'rm -f "$f"' EXIT
           curl -fsS --retry 2 --max-time 15 https://milanium.kz/ > "$f"
           grep -q 'MILANIUM' "$f"
-          grep -q 'rel="canonical" href="https://milanium.kz' "$f"
+          grep -q 'rel="canonical" href="https://milanium.kz/"' "$f"
           grep -q 'name="robots" content="index, follow"' "$f"
           grep -Fq "Работаем по Казахстану, России и другим странам СНГ" "$f"
           grep -Fq "Разработка приложений и сайтов в Казахстане и России | MILANIUM" "$f"
           curl -fsS https://milanium.kz/robots.txt | grep -Fx 'Sitemap: https://milanium.kz/sitemap.xml'
           curl -fsS https://milanium.kz/sitemap.xml | grep -F '<loc>https://milanium.kz/</loc>'
+          for scheme in http https; do
+            redirect="$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "$scheme://www.milanium.kz/robots.txt?check=1")"
+            test "$redirect" = '301 https://milanium.kz/robots.txt?check=1'
+          done
           curl -fsS --max-time 15 -o /dev/null https://milanium.89.126.192.185.sslip.io/
           curl -fsS --max-time 15 -o /dev/null https://mtaxi.89.126.192.185.sslip.io/
           curl -fsS --max-time 15 -o /dev/null https://mbusiness.89.126.192.185.sslip.io:8443/
