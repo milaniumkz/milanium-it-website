@@ -36,7 +36,7 @@ jobs:
           test -n "$SSHPASS"
           command -v sshpass >/dev/null
           bundle=deploy/milanium-kz-static.zip
-          digest=b7a1400941bcbd3c29aa2ba006035703d7ccec842e1ecc0eb29c32c3fedd5ca6
+          digest=4646b4266a5e464fd88e053d5b95d74276b8dbbd95b1fa84b0e16124e677d7ed
           printf '%s  %s\n' "$digest" "$bundle" | sha256sum --check --status
           bash -n deploy/publish-initial.sh
           bash -n deploy/connect-www.sh
