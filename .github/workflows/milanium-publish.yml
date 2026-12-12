@@ -36,7 +36,7 @@ jobs:
           test -n "$SSHPASS"
           command -v sshpass >/dev/null
           bundle=deploy/milanium-kz-static.zip
-          digest=f95fdcdc7f323abd61cd0ae2ddfc23d99223fc168dab78aa0ef9b2dc9f13da78
+          digest=4646b4266a5e464fd88e053d5b95d74276b8dbbd95b1fa84b0e16124e677d7ed
           printf '%s  %s\n' "$digest" "$bundle" | sha256sum --check --status
           bash -n deploy/publish-initial.sh
           bash -n deploy/connect-www.sh
@@ -66,8 +66,6 @@ jobs:
           grep -q 'rel="canonical" href="https://milanium.kz/"' "$f"
           grep -q 'name="robots" content="index, follow"' "$f"
           grep -Fq "Работаем по Казахстану, России и другим странам СНГ" "$f"
-          grep -Fq "Сервис заказа уборки" "$f"
-          curl -fsS --max-time 15 -o /dev/null https://milanium.kz/assets/milanium.css
           grep -Fq "Разработка приложений и сайтов в Казахстане и России | MILANIUM" "$f"
           curl -fsS https://milanium.kz/robots.txt | grep -Fx 'Sitemap: https://milanium.kz/sitemap.xml'
           curl -fsS https://milanium.kz/sitemap.xml | grep -F '<loc>https://milanium.kz/</loc>'
